@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz: Finanzas y Metodología de Investigación</title>
+<style>
+  :root {
+    --primario: #4f46e5;
+    --primario-oscuro: #3730a3;
+    --correcto: #16a34a;
+    --incorrecto: #dc2626;
+    --fondo: #f1f5f9;
+    --tarjeta: #ffffff;
+    --texto: #1e293b;
+    --texto-suave: #64748b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: linear-gradient(135deg, #eef2ff 0%, #f1f5f9 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    color: var(--texto);
+  }
+  .quiz {
+    background: var(--tarjeta);
+    width: 100%;
+    max-width: 640px;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.12);
+    overflow: hidden;
+  }
+  .cabecera {
+    background: var(--primario);
+    color: #fff;
+    padding: 20px 24px;
+  }
+  .cabecera h1 { font-size: 1.15rem; font-weight: 700; }
+  .cabecera p { font-size: .85rem; opacity: .85; margin-top: 4px; }
+  .barra-progreso { height: 8px; background: rgba(255,255,255,.25); margin-top: 14px; border-radius: 4px; overflow: hidden; }
+  .barra-progreso span { display: block; height: 100%; width: 0%; background: #facc15; border-radius: 4px; transition: width .3s ease; }
+  .contenido { padding: 24px; }
+  .meta { display: flex; justify-content: space-between; font-size: .8rem; color: var(--texto-suave); margin-bottom: 12px; }
+  .pregunta { font-size: 1.05rem; font-weight: 600; margin-bottom: 18px; line-height: 1.45; }
+  .opciones { display: flex; flex-direction: column; gap: 10px; }
+  .opcion {
+    text-align: left;
+    padding: 12px 16px;
+    border: 2px solid #e2e8f0;
+    border-radius: 10px;
+    background: #fff;
+    font-size: .95rem;
+    cursor: pointer;
+    transition: border-color .15s, background .15s, transform .1s;
+    font-family: inherit;
+    color: var(--texto);
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .opcion:hover:not(:disabled) { border-color: var(--primario); background: #eef2ff; }
+  .opcion:disabled { cursor: default; }
+  .opcion .letra {
+    font-weight: 700;
+    color: var(--primario);
+    flex-shrink: 0;
+  }
+  .opcion.correcta { border-color: var(--correcto); background: #f0fdf4; }
+  .opcion.correcta .letra { color: var(--correcto); }
+  .opcion.incorrecta { border-color: var(--incorrecto); background: #fef2f2; }
+  .opcion.incorrecta .letra { color: var(--incorrecto); }
+  .retroalimentacion {
+    margin-top: 16px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: .9rem;
+    display: none;
+  }
+  .retroalimentacion.visible { display: block; }
+  .retroalimentacion.ok { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+  .retroalimentacion.mal { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+  .pie { display: flex; justify-content: flex-end; margin-top: 18px; }
+  button.accion {
+    background: var(--primario);
+    color: #fff;
+    border: none;
+    padding: 10px 24px;
+    border-radius: 8px;
+    font-size: .95rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background .15s;
+  }
+  button.accion:hover { background: var(--primario-oscuro); }
+  button.accion:disabled { background: #cbd5e1; cursor: not-allowed; }
+  .resultado { text-align: center; padding: 10px 0; }
+  .resultado .emoji { font-size: 3rem; }
+  .resultado .puntaje { font-size: 2.2rem; font-weight: 800; color: var(--primario); margin: 8px 0; }
+  .resultado .mensaje { color: var(--texto-suave); margin-bottom: 20px; }
+  .resumen { text-align: left; margin: 0 0 20px; display: flex; flex-direction: column; gap: 6px; }
+  .resumen .fila {
+    display: flex; align-items: center; gap: 8px;
+    font-size: .85rem; padding: 6px 10px; border-radius: 8px;
+  }
+  .resumen .fila.acierto { background: #f0fdf4; }
+  .resumen .fila.fallo { background: #fef2f2; }
+  .oculto { display: none; }
+</style>
+</head>
+<body>
+
+<div class="quiz">
+  <div class="cabecera">
+    <h1>📝 Quiz: Finanzas y Metodología de Investigación</h1>
+    <p>10 preguntas de opción múltiple · 1 punto cada una</p>
+    <div class="barra-progreso"><span id="barra"></span></div>
+  </div>
+
+  <div class="contenido">
+    <div id="pantalla-quiz">
+      <div class="meta">
+        <span id="contador">Pregunta 1 de 10</span>
+        <span id="marcador">Aciertos: 0</span>
+      </div>
+      <div class="pregunta" id="texto-pregunta"></div>
+      <div class="opciones" id="opciones"></div>
+      <div class="retroalimentacion" id="retro"></div>
+      <div class="pie">
+        <button class="accion" id="btn-siguiente" disabled>Siguiente</button>
+      </div>
+    </div>
+
+    <div id="pantalla-resultado" class="oculto">
+      <div class="resultado">
+        <div class="emoji" id="res-emoji"></div>
+        <div class="puntaje" id="res-puntaje"></div>
+        <div class="mensaje" id="res-mensaje"></div>
+        <div class="resumen" id="res-resumen"></div>
+        <button class="accion" id="btn-reiniciar">🔄 Reintentar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const PREGUNTAS = [
+  {
+    texto: "1. El interés compuesto calcula interés sobre...",
+    opciones: ["Solo impuestos", "Solo capital inicial siempre", "Capital e intereses acumulados", "Inventario"],
+    correcta: 2,
+    explicacion: "El interés compuesto se calcula sobre el capital más los intereses generados previamente, por eso el crecimiento es exponencial."
+  },
+  {
+    texto: "2. El valor presente permite...",
+    opciones: ["Comparar flujos en distintos momentos", "Contratar personal", "Segmentar", "Crear organigramas"],
+    correcta: 0,
+    explicacion: "El valor presente descuenta flujos futuros a valor de hoy, permitiendo compararlos en un mismo momento."
+  },
+  {
+    texto: "3. Un VPN positivo suele indicar...",
+    opciones: ["Destrucción segura de valor", "Creación de valor bajo los supuestos", "Inflación", "Ausencia de riesgo"],
+    correcta: 1,
+    explicacion: "VPN > 0 significa que el proyecto agrega valor, siempre según los supuestos del flujo de efectivo y la tasa de descuento."
+  },
+  {
+    texto: "4. La TIR es la tasa que...",
+    opciones: ["Maximiza ventas", "Fija salario", "Iguala activo/pasivo", "Hace VPN igual a cero"],
+    correcta: 3,
+    explicacion: "La TIR es la tasa de descuento que hace que el VPN del proyecto sea exactamente cero."
+  },
+  {
+    texto: "5. Una AFORE administra...",
+    opciones: ["Fondos para el retiro", "Aduanas", "Marcas", "Inventarios"],
+    correcta: 0,
+    explicacion: "Las AFORES son administradoras de fondos para el retiro; gestionan las cuentas individuales de los trabajadores."
+  },
+  {
+    texto: "6. Un estudio descriptivo busca...",
+    opciones: ["Probar causalidad necesariamente", "Fijar precios", "Caracterizar un fenómeno", "Calcular impuestos"],
+    correcta: 2,
+    explicacion: "El estudio descriptivo especifica propiedades y caracteriza el fenómeno; no prueba causalidad por sí mismo."
+  },
+  {
+    texto: "7. Una muestra es...",
+    opciones: ["Todo el universo", "Subconjunto de la población", "Una tasa", "Un pasivo"],
+    correcta: 1,
+    explicacion: "La muestra es un subconjunto representativo de la población (universo) del que se recolectan los datos."
+  },
+  {
+    texto: "8. La observación es...",
+    opciones: ["Técnica de recolección", "Sociedad mercantil", "Cuenta", "Estrategia de precio"],
+    correcta: 0,
+    explicacion: "La observación es una técnica de recolección de datos: registrar sistemáticamente lo que ocurre."
+  },
+  {
+    texto: "9. La dispersión indica...",
+    opciones: ["Liderazgo", "Tamaño de empresa", "Misión", "Separación de datos respecto al centro"],
+    correcta: 3,
+    explicacion: "La dispersión mide qué tan alejados o agrupados están los datos respecto a su valor central (media, mediana)."
+  },
+  {
+    texto: "10. El gráfico de control ayuda a...",
+    opciones: ["Definir marca", "Reclutar", "Vigilar estabilidad del proceso", "Registrar capital"],
+    correcta: 2,
+    explicacion: "El gráfico de control monitorea la variabilidad de un proceso a lo largo del tiempo y detecta cuando sale de control."
+  }
+];
+
+let actual = 0;
+let aciertos = 0;
+let respondida = false;
+let resultados = [];
+
+const $ = id => document.getElementById(id);
+
+function iniciar() {
+  actual = 0;
+  aciertos = 0;
+  resultados = [];
+  $("pantalla-quiz").classList.remove("oculto");
+  $("pantalla-resultado").classList.add("oculto");
+  mostrarPregunta();
+}
+
+function mostrarPregunta() {
+  respondida = false;
+  const p = PREGUNTAS[actual];
+  $("contador").textContent = `Pregunta ${actual + 1} de ${PREGUNTAS.length}`;
+  $("marcador").textContent = `Aciertos: ${aciertos}`;
+  $("barra").style.width = `${(actual / PREGUNTAS.length) * 100}%`;
+  $("texto-pregunta").textContent = p.texto;
+  $("retro").className = "retroalimentacion";
+  $("retro").textContent = "";
+  $("btn-siguiente").disabled = true;
+  $("btn-siguiente").textContent = actual === PREGUNTAS.length - 1 ? "Ver resultado" : "Siguiente";
+
+  const cont = $("opciones");
+  cont.innerHTML = "";
+  const letras = ["A", "B", "C", "D"];
+  p.opciones.forEach((op, i) => {
+    const btn = document.createElement("button");
+    btn.className = "opcion";
+    btn.innerHTML = `<span class="letra">${letras[i]})</span><span>${op}</span>`;
+    btn.addEventListener("click", () => responder(i, btn));
+    cont.appendChild(btn);
+  });
+}
+
+function responder(indice, btn) {
+  if (respondida) return;
+  respondida = true;
+  const p = PREGUNTAS[actual];
+  const correcto = indice === p.correcta;
+  if (correcto) aciertos++;
+  resultados.push(correcto);
+
+  const botones = document.querySelectorAll(".opcion");
+  botones.forEach((b, i) => {
+    b.disabled = true;
+    if (i === p.correcta) b.classList.add("correcta");
+  });
+  if (!correcto) btn.classList.add("incorrecta");
+
+  const retro = $("retro");
+  retro.classList.add("visible", correcto ? "ok" : "mal");
+  retro.textContent = (correcto ? "✅ ¡Correcto! " : "❌ Incorrecto. ") + p.explicacion;
+
+  $("marcador").textContent = `Aciertos: ${aciertos}`;
+  $("btn-siguiente").disabled = false;
+}
+
+$("btn-siguiente").addEventListener("click", () => {
+  if (actual < PREGUNTAS.length - 1) {
+    actual++;
+    mostrarPregunta();
+  } else {
+    mostrarResultado();
+  }
+});
+
+function mostrarResultado() {
+  $("pantalla-quiz").classList.add("oculto");
+  $("pantalla-resultado").classList.remove("oculto");
+  $("barra").style.width = "100%";
+
+  const nota = Math.round((aciertos / PREGUNTAS.length) * 100);
+  $("res-puntaje").textContent = `${aciertos} / ${PREGUNTAS.length}`;
+
+  let emoji, mensaje;
+  if (aciertos >= 9)      { emoji = "🏆"; mensaje = "¡Excelente! Dominas los conceptos."; }
+  else if (aciertos >= 7) { emoji = "👍"; mensaje = "¡Buen resultado! Repasa los detalles que fallaste."; }
+  else if (aciertos >= 5) { emoji = "📚"; mensaje = "Aprobado, pero conviene repasar los temas."; }
+  else                    { emoji = "🔁"; mensaje = "Necesitas repasar los temas. ¡Inténtalo de nuevo!"; }
+  $("res-emoji").textContent = emoji;
+  $("res-mensaje").textContent = mensaje;
+
+  const resumen = $("res-resumen");
+  resumen.innerHTML = "";
+  PREGUNTAS.forEach((p, i) => {
+    const fila = document.createElement("div");
+    fila.className = "fila " + (resultados[i] ? "acierto" : "fallo");
+    fila.innerHTML = resultados[i]
+      ? `✅ <strong>${i + 1}</strong> — Correcta`
+      : `❌ <strong>${i + 1}</strong> — Correcta: ${p.opciones[p.correcta]}`;
+    resumen.appendChild(fila);
+  });
+}
+
+$("btn-reiniciar").addEventListener("click", iniciar);
+
+iniciar();
+</script>
+</body>
+</html>
